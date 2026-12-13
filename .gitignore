@@ -1,4 +1,7 @@
-bin
-__pycache__
-.backups
-flashprof
+# per-run capture output (folders + packed tarballs); the kit's run.sh writes here now
+flashprof/
+# build artifacts of the ceiling tools (prep.sh / build-tools.sh rebuild them)
+membw
+gpubw
+# python scratch
+__pycache__/

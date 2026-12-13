@@ -4,16 +4,17 @@
 # only a human can do around it:
 #
 #   sudo systemctl stop llama-swap      <- YOU do this first (the server must
-#   sudo ~/flashprof-kit/run.sh            stop before this script can start)
+#   sudo ~/Projects/flashprof-kit/run.sh   stop before this script can start)
 #
 # Then keep using opencode normally for the 30-minute capture — but FIRST
-# switch the session's model to flashprof-8080/Qwen3.8-Flash-Next-Tiered-NoBoost
+# switch the session's model to qwen-profiler/qwen-profiler
 # (llama-swap is stopped, so the usual llama-swap/<model> entries are dead;
 # :8080 is the profiling server directly — that traffic is the real workload
 # being profiled). This script then stops the server, runs a clean bench, and
 # packs the result folder. Total ~40 min. Keep this terminal open.
 #
-# Output: ~/flashprof/<mmdd-HHMM>/ and flashprof-<mmdd-HHMM>.tar.zst next to it.
+# Output: <kit>/flashprof/<mmdd-HHMM>/ (run folders, git-ignored) and the
+# packed flashprof-<mmdd-HHMM>.tar.zst in the kit folder itself.
 # Env: MIN=<minutes> for the capture (default 30).
 set -u
 KIT=$(cd "$(dirname "$0")" && pwd)
@@ -46,8 +47,11 @@ pgrep -x llama-server > /dev/null && { echo "a llama-server is still running. St
 systemctl is-active --quiet llama-swap && { echo "the llama-swap service is active (even if no model is loaded: it owns port $PORT). Run:"; echo "  sudo systemctl stop llama-swap"; exit 1; }
 [ -x "$SRC/build/bin/llama-server" ] || { echo "no profiling build yet — run: $KIT/build-server.sh"; exit 1; }
 [ -x "$KIT/membw" ] && [ -x "$KIT/gpubw" ] || { echo "no ceiling tools yet — run: $KIT/build-tools.sh"; exit 1; }
+dead=""
+for f in "$KIT"/bin/*; do [ -e "$f" ] || dead="$dead $f"; done
+[ -z "$dead" ] || { echo "dead symlinks in $KIT/bin (garbage-collected store paths):$dead"; echo "fix as your normal user: $KIT/fix-bin.sh"; exit 1; }
 
-PROF=/home/melody/flashprof/$(date +%m%d-%H%M)
+PROF="$KIT/flashprof/$(date +%m%d-%H%M)"
 mkdir -p "$PROF"
 cp "$KIT/notes.txt" "$PROF/notes.txt" 2>/dev/null
 echo "== output: $PROF"
@@ -123,7 +127,7 @@ echo ""
 echo "================================================================"
 echo "  CAPTURE STARTING: $MIN minutes."
 echo "  In opencode: switch this session's model to"
-echo "    flashprof-8080/Qwen3.8-Flash-Next-Tiered-NoBoost"
+echo "    qwen-profiler/qwen-profiler (llama-claw provider, image-capable)"
 echo "  (llama-swap is down; :8080 is the profiling server directly) and work"
 echo "  normally — your turns here are the workload. Do NOT: rebuild llama.cpp,"
 echo "  touch llama-swap, run other GPU programs, big downloads, or open $PROF."
