@@ -81,9 +81,9 @@ README for what's inside; no prompt text is captured).
   is exactly what benchmarks are supposed to use).
 - `MOE_TIMERS_FILE` must be an absolute path (it is: $PROF/timers.bin).
 - Run output used to go to `~/flashprof/` (root-owned, since run.sh runs as root);
-  it now goes to `flashprof/` inside the kit. The old root-owned folders need a one-time
-  `sudo mv ~/flashprof/12* ~/Projects/flashprof-kit/flashprof/ && rmdir ~/flashprof`
-  if they were never moved. The two aborted 2026-12-12 runs (19:05, 19:11 — died on
-  the dead nsys symlink, ceilings only) are still at `~/flashprof/` as of this commit.
+  it now goes to `flashprof/` inside the kit. All runs, including the aborted
+  2026-12-12 ones (19:05, 19:11 — died on the dead nsys symlink right after the
+  ceilings), are copied into `flashprof/` here; the old root-owned `~/flashprof/`
+  copies still need `sudo rm -rf ~/flashprof`.
 - The fork's serve.sh resolves models/ + build/ from the checkout root; the model files
   are symlinks into /var/lib/llm-models. Same files llama-swap opens.
