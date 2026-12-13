@@ -1,0 +1,42 @@
+Notes for the decode profile (README step 3). Filled in by the agent from the live system,
+2026-12-12; items marked [MELODY] need a line from you before sending the folder.
+
+CPU pinning: production runs the server pinned to the P-cores — llama-swap's per-model
+cmd is wrapped with `taskset -c 0-15` by the NIXOS module (models.nix cpus="0-15"); the
+systemd unit itself sets no AllowedCPUs and serve.sh standalone has no taskset. run.sh
+replicates the production `taskset -c 0-15`. Topology: i7-14700K, P-cores = CPUs 0-15
+(8 cores + HT siblings), E-cores = 16-27. serve.sh uses -t 8 (compute threads). The
+ceilings run used PINNED=0-15 as the "pinned" DRAM row — exactly the production affinity.
+
+Client / harness: opencode (desktop app, provider llama-claw; normally via llama-swap
+at http://127.0.0.1:9930). During the capture llama-swap is stopped, so the session is
+switched to a second llama-claw provider "flashprof-8080" pointing straight at the
+profile server on :8080 (model id Qwen3.8-Flash-Next-Tiered-NoBoost; the plain llama-server
+accepts any model field, the id is only used by the provider to apply context/effort
+limits). llama-claw sends reasoning_effort=low (matches serve.sh's --chat-template-kwargs
+default). [MELODY: which opencode build/version you run, and any context-limit /
+max_tokens setting you changed from the defaults.]
+
+Settings changed from the shipped launcher: the profile run uses a copy of
+launch/Qwen3.8-Flash-Next/serve.sh (serve.sh.flashprof, kept in the fork's launch dir so
+its $0-relative paths resolve) with the same env the production ruby-serve wrapper
+exports before exec — MOE_DYN_VK=3 MOE_POOL_PIN_MB=16384 MOE_THINK_CHAIN_OPENAI=1
+MOE_DYN_BOOST=1 MOE_DYN_BOOST_THINK=1 MOE_PREFILL_K=0 MOE_HOT_BOOST_PREFILL=1 — plus
+MOE_THINK_MAXTOK_ERROR=0 (production hardcodes =1, which 400s the README bench's
+600-token requests; =0 silently fits small max_tokens, the documented benchmark mode),
+the README's MOE_NVTX / MOE_TIMERS_FILE / MOE_DYN_STATS / MOE_POOL_STATS / MOE_POOL_TRACE
+additions, the nsys wrapper, and `-c 262144` appended exactly like llama-swap does.
+MTP sidecar: yes, used (models/flash-next-mtp.gguf, --spec-type draft-mtp, n-max 2,
+chained). Model file: models/flash-next.rama (pool layout, ~94 GiB on NVMe), 16 GiB
+pinned pool (MOE_POOL_PIN_MB=16384, memlock unlimited via the script).
+
+"60 t/s" refers to: [MELODY: which client display or log line, at roughly what context
+length — I don't see that number from inside the served session.]
+
+Other load on the machine during the capture: daily-driver desktop. A Windows VM had been
+holding a large part of RAM; it was shut down before the capture (Melody, 2026-12-12).
+llama-swap is stopped for the whole run (port 8080 belongs to the profile server);
+restart it afterwards: sudo systemctl start llama-swap.
+
+[agent: log heavy things started during the capture here, e.g.
+  date '+%T' and what it was — builds, test suites, big searches.]
